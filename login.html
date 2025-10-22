@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EdenSoil - Login</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      /* Local login.jpg as background with overlay for readability */
+      background:
+        linear-gradient(135deg, 
+          rgba(247, 250, 252, 0.5) 0%, 
+          rgba(221, 231, 186, 0.23) 50%, 
+          rgba(167, 201, 87, 0.28) 100%
+        ),
+        url('login.jpg') no-repeat center center fixed;
+      background-size: cover;
+      background-blend-mode: lighten;
+    }
+    
+    .container {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 10px 35px rgba(77, 59, 27, 0.14);
+      padding: 44px 36px 38px 36px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      border: 2px solid #b7bb7a;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .container:before {
+      content: "";
+      position: absolute;
+      top: -60px;
+      left: -60px;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(ellipse at center,#bae46055 1%, transparent 70%);
+      z-index: 0;
+    }
+    
+    .container > * {
+      position: relative;
+      z-index: 1;
+    }
+    
+    .logo {
+      font-size: 35px;
+      font-weight: 700;
+      margin-bottom: 7px;
+      letter-spacing: 2px;
+      color: #34a853;
+      text-shadow: 2px 2px 0 #fffbe7, 0px 3px 5px #cebc84a1;
+    }
+    
+    h2 {
+      color: #705521;
+      margin-bottom: 32px;
+      font-size: 27px;
+      font-weight: 600;
+      text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.7);
+    }
+    
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0 18px 0;
+      border: 1.5px solid #c9e4b4;
+      border-radius: 10px;
+      font-size: 16px;
+      background: #feffe2;
+      box-shadow: 0 0 0 2px #f9f5dc inset;
+      transition: all 0.35s;
+      box-sizing: border-box;
+      background-color: white;
+    }
+    
+    input[type="email"]:focus,
+    input[type="password"]:focus {
+      outline: none;
+      border-color: #7baa5e;
+      box-shadow: 0 0 0 3px #dbeec7a8, 0 2px 7px #c6d06926 inset;
+      background: #f0ffe2;
+      background-color: white;
+    }
+    
+    button {
+      background-color: #34a853;
+      color: white;
+      border: none;
+      padding: 14px;
+      width: 100%;
+      border-radius: 8px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.18s;
+      margin-top: 12px;
+      outline: none;
+      box-shadow: 0 3px 0 #c0ab86ad;
+      letter-spacing: 0.5px;
+    }
+    
+    button:hover {
+      background-color: #639339;
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 5px 10px #a8b87749;
+    }
+    
+    button:active {
+      background-color: #53752c;
+      transform: translateY(0) scale(1.01);
+    }
+    
+    #message {
+      margin-top: 19px;
+      font-size: 14.5px;
+      padding: 9px;
+      border-radius: 8px;
+      background: #fffbf2;
+      color: #7d5d20;
+      text-align: center;
+      min-height: 20px;
+    }
+    
+    @media (max-width: 500px) {
+      .container {
+        padding: 26px 8px 18px 8px;
+        border-radius: 10px;
+      }
+      .logo {
+        font-size: 26px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      input[type="email"],
+      input[type="password"],
+      button {
+        font-size: 15px;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">EdenSoil</div>
+    <h2>Login to EdenSoil</h2>
+    <input type="email" id="email" placeholder="Email" required />
+    <input type="password" id="password" placeholder="Password" required />
+    <button id="loginBtn">Login</button>
+    <p id="message"></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    // ✅ Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyBQG1aks_92EZlKX6SibNFmkjay8A-OHcw",
+      authDomain: "eden-soil-b6433.firebaseapp.com",
+      projectId: "eden-soil-b6433",
+      storageBucket: "eden-soil-b6433.appspot.com",
+      messagingSenderId: "142470182302",
+      appId: "1:142470182302:web:de98b3b7ca6f3a6e87d28f",
+      measurementId: "G-3RL0WNLHDG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("message");
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        message.style.color = "green";
+        message.innerText = "✅ Login successful!";
+        // Redirect to home page after successful login
+        window.location.href = "templates/home.html";
+      } catch (error) {
+        message.style.color = "red";
+        message.innerText = `❌ ${error.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

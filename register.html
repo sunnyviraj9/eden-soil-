@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EdenSoil - Register</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            /* Local login.jpg as background with overlay for readability */
+            background:
+                url('login.jpg') no-repeat center center fixed;
+            background-size: cover;
+            background-blend-mode: lighten;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(77, 59, 27, 0.14);
+            padding: 44px 36px 38px 36px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            border: 2px solid #b7bb7a;
+            position: relative;
+            overflow: hidden;
+        }
+        .container:before {
+            content: "";
+            position: absolute;
+            top: -60px;
+            left: -60px;
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(ellipse at center,#bae46055 1%, transparent 70%);
+            z-index: 0;
+
+        }
+        .container > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo {
+            font-size: 35px;
+            font-weight: 700;
+            margin-bottom: 7px;
+            letter-spacing: 2px;
+            color: #34a853;
+            text-shadow: 2px 2px 0 #fffbe7, 0px 3px 5px #cebc84a1;
+        }
+
+        h2 {
+            color: #705521;
+            margin-bottom: 32px;
+            font-size: 27px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            height: 40px;
+            margin-bottom: 18px;
+            padding: 20px 20px 0 -5px; 
+            border: 1.5px solid #c9e4b4;
+            border-radius: 10px;
+            font-size: 16px;
+            text-align: left;
+            background: #feffe2;
+            box-shadow: 0 0 0 2px #f9f5dc inset;
+            transition: all 0.35s;
+
+        }
+        input:focus {
+            outline: none;
+            border-color: #7baa5e;
+            box-shadow: 0 0 0 3px #dbeec7a8, 0 2px 7px #c6d06926 inset;
+            background: #f0ffe2;
+        }
+
+        button {
+            background-color: #34a853;
+            color: white;
+            border: none;
+            padding: 14px;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s, box-shadow 0.18s;
+            margin-top: 12px;
+            outline: none;
+            box-shadow: 0 3px 0 #c0ab86ad;
+            letter-spacing: .5px;
+        }
+        button:hover {
+            background-color: #639339;
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 5px 10px #a8b87749;
+        }
+        button:active {
+            background-color: #53752c;
+            transform: translateY(0) scale(1.01);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 22px 0;
+        }
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            border-bottom: 1.5px dashed #d8cfa2;
+        }
+        .divider span {
+            padding: 0 12px;
+            color: #b5b682;
+            font-weight: 500;
+        }
+
+        .login-link {
+            margin-top: 21px;
+            color: #74735d;
+            font-size: 15px;
+        }
+        .login-link a {
+            color: #7baa5e;
+            text-decoration: underline dotted #b5b682;
+            font-weight: 600;
+            transition: color .2s;
+        }
+        .login-link a:hover {
+            color: #53752c;
+            text-decoration: underline solid #a98e50;
+        }
+
+        #message {
+            margin-top: 19px;
+            font-size: 14.5px;
+            padding: 9px;
+            border-radius: 8px;
+            background: #fffbf2;
+            color: #7d5d20;
+            text-align: center;
+            min-height: 20px;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 26px 8px 18px 8px;
+                border-radius: 10px;
+            }
+            .logo { font-size: 26px; }
+            h2 { font-size: 18px; }
+            input, button { font-size: 15px; padding: 12px; }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">EdenSoil</div>
+        <h2>Create your account</h2>
+        
+        <input type="text" id="firstName" placeholder="  First Name" required>
+        <input type="text" id="lastName" placeholder="  Last Name" required>
+        <input type="tel" id="phoneNo" placeholder="  Phone Number" required>
+        <input type="email" id="email" placeholder="  Email address" required>
+        <input type="password" id="password" placeholder="  Create password" required>
+
+        <button id="registerBtn">Register</button>
+        
+        <div class="divider"><span>or</span></div>
+        
+        <div class="login-link">
+            Already have an account? <a href="login.html">Sign in</a>
+        </div>
+        
+        <p id="message"></p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        
+        // Note: For advanced user data (first name, phone, etc.), you would save it to a database
+        // like Firestore or the Realtime Database after successful registration.
+        // For now, these fields are for demonstration and will not be saved to Auth.
+
+        // ✅ Your Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBQG1aks_92EZlKX6SibNFmkjay8A-OHcw",
+            authDomain: "eden-soil-b6433.firebaseapp.com",
+            projectId: "eden-soil-b6433",
+            storageBucket: "eden-soil-b6433.appspot.com",
+            messagingSenderId: "142470182302",
+            appId: "1:142470182302:web:de98b3b7ca6f3a6e87d28f",
+            measurementId: "G-3RL0WNLHDG"
+        };
+
+        // ✅ Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // ✅ Handle Registration
+        document.getElementById("registerBtn").addEventListener("click", async () => {
+            const firstName = document.getElementById("firstName").value;
+            const lastName = document.getElementById("lastName").value;
+            const phoneNo = document.getElementById("phoneNo").value;
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const message = document.getElementById("message");
+
+            // Simple validation
+            if (!firstName || !lastName || !phoneNo || !email || !password) {
+                message.style.color = "red";
+                message.innerText = "❌ Please fill in all fields";
+                return;
+            }
+
+            if (password.length < 6) {
+                message.style.color = "red";
+                message.innerText = "❌ Password should be at least 6 characters";
+                return;
+            }
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                message.style.color = "green";
+                message.innerText = "✅ Registered successfully! Redirecting...";
+                
+                // Optional: Redirect to login page after delay
+                setTimeout(() => {
+                    window.location.href = "login.html";
+                }, 1500);
+            } catch (error) {
+                message.style.color = "red";
+                let errorMessage = error.message;
+                
+                // More user-friendly error messages
+                if (error.code === "auth/email-already-in-use") {
+                    errorMessage = "This email is already registered";
+                } else if (error.code === "auth/invalid-email") {
+                    errorMessage = "Please enter a valid email address";
+                } else if (error.code === "auth/weak-password") {
+                    errorMessage = "Password should be at least 6 characters";
+                }
+                
+                message.innerText = `❌ ${errorMessage}`;
+            }
+        });
+
+        // Allow form submission with Enter key
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById("registerBtn").click();
+            }
+        });
+    </script>
+</body>
+</html>
