@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crop Recommendation</title>
+
+<style>
+/* ===========================
+  Global Styles
+=========================== */
+body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #e0f8e1 0%, #d1f0ff 50%, #f3e7ff 100%);
+    color: #1a202c;
+    scroll-behavior: smooth;
+    position: relative;
+    overflow-x: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 800px;
+    height: 800px;
+    background: radial-gradient(circle, rgba(52, 168, 83, 0.15), transparent 70%);
+    transform: translate(-50%, -50%);
+    filter: blur(100px);
+    z-index: -1;
+}
+
+/* ===========================
+  Main Container
+=========================== */
+.container {
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 960px;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 50px;
+    margin-bottom: 50px;
+}
+
+/* ===========================
+  Typography
+=========================== */
+h1, h2 {
+    color: #166534;
+    font-weight: 800;
+    text-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    margin-bottom: 24px;
+}
+
+h1 { font-size: 2.5rem; text-align: center; }
+h2 { font-size: 1.8rem; }
+
+/* ===========================
+  Soil Analysis Cards
+=========================== */
+#soilResults {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px,1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+#soilResults > div {
+    background-color: #ffffff;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 8px 16px rgba(100,107,53,0.15);
+    border: 1px solid #e1e4da;
+}
+
+#soilResults h3 {
+    color: #487212;
+    font-size: 1.3rem;
+    margin-bottom: 8px;
+}
+
+/* ===========================
+  Inputs & Form
+=========================== */
+select, input[type="number"] {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #c9e4b4;
+    background: #f7fafc;
+}
+
+form#cropForm button {
+    background-color: #34a853;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    border: none;
+    font-weight: 700;
+    width: 100%;
+    max-width: 300px;
+    margin: 24px auto 0;
+    display: block;
+}
+
+/* ===========================
+  Crop Recommendations
+=========================== */
+#cropList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+    gap: 20px;
+}
+
+#cropList > div {
+    background: rgba(255,255,255,0.5);
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.3);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.suitability-container {
+    margin-top: 10px;
+}
+
+.suitability-bar-bg {
+    background-color: #dbe6b0;
+    border-radius: 16px;
+    height: 10px;
+    overflow: hidden;
+}
+.suitability-bar-fill {
+    height: 10px;
+    background: #639339;
+}
+
+/* ===========================
+  Responsive
+=========================== */
+@media (max-width: 900px) {
+    #soilResults, #cropList {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Crop Recommendation</h1>
+
+    <h2>Soil Analysis Results</h2>
+
+    <div id="soilResults">
+        <div id="nitrogenAnalysis"><h3>Nitrogen</h3><p class="value"></p></div>
+        <div id="phosphorusAnalysis"><h3>Phosphorus</h3><p class="value"></p></div>
+        <div id="potassiumAnalysis"><h3>Potassium</h3><p class="value"></p></div>
+        <div id="organicCarbonAnalysis"><h3>Organic Carbon</h3><p class="value"></p></div>
+        <div id="phAnalysis"><h3>pH Level</h3><p class="value"></p></div>
+    </div>
+
+    <!-- =======================
+        ENVIRONMENT FORM
+    ======================== -->
+    <form id="cropForm">
+
+        <h2>Environmental Conditions</h2>
+
+        <div class="grid">
+            <div>
+                <label>Region</label>
+                <select id="region" required>
+                    <option value="">Select region</option>
+                    <option value="tropical">Tropical</option>
+                    <option value="subtropical">Subtropical</option>
+                    <option value="temperate">Temperate</option>
+                    <option value="arid">Arid / Desert</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Season</label>
+                <select id="season" required>
+                    <option value="">Select season</option>
+                    <option value="summer">Summer</option>
+                    <option value="winter">Winter</option>
+                    <option value="monsoon">Monsoon</option>
+                </select>
+            </div>
+
+            <div><label for="rainfall">Annual rainfall (mm)</label><input type="number" id="rainfall" min="0" step="any" required></div>
+            <div><label for="temperature">Mean temperature (°C)</label><input type="number" id="temperature" step="any" required></div>
+
+            <div>
+                <label>Irrigation Availability</label>
+                <select id="irrigation" required>
+                    <option value="">Select</option>
+                    <option value="good">Good</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="poor">Poor</option>
+                </select>
+            </div>
+
+            <div><label>Farm Size (acres)</label><input type="number" id="farmSize" required></div>
+        </div>
+
+        <button type="submit">Get Crop Recommendations</button>
+
+    </form>
+
+    <!-- =======================
+         RESULTS
+    ======================== -->
+    <div id="recommendationResults" style="display:none;">
+        <h2>Recommended Crops</h2>
+        <p>Source data from the <a href="https://cgiar-climate-data-hub.github.io/catalog/ecocrop/">FAO EcoCrop database</a>, Food and Agriculture Organization of the United Nations.</p>
+        <div id="cropList"></div>
+    </div>
+    <p id="recommendationError" role="alert"></p>
+
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const urlParams = new URLSearchParams(window.location.search);
+
+    const soilData = {
+        nitrogen: urlParams.get("Nitrogen (ppm)"),
+        phosphorus: urlParams.get("Phosphorus (ppm)"),
+        potassium: urlParams.get("Potassium (ppm)"),
+        organicCarbon: urlParams.get("Organic Carbon (%)"),
+        ph: urlParams.get("pH Level")
+    };
+
+    function setField(id, val) {
+        document.getElementById(id).querySelector(".value").textContent =
+            !val?.trim() || val.trim().toLowerCase() === "not found" ? "Not found" : val;
+    }
+
+    setField("nitrogenAnalysis", soilData.nitrogen);
+    setField("phosphorusAnalysis", soilData.phosphorus);
+    setField("potassiumAnalysis", soilData.potassium);
+    setField("organicCarbonAnalysis", soilData.organicCarbon);
+    setField("phAnalysis", soilData.ph);
+
+    // FORM SUBMIT
+    document.getElementById("cropForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const error = document.getElementById("recommendationError");
+        error.textContent = "";
+        document.getElementById("recommendationResults").style.display = "none";
+
+        const envData = {
+            region: region.value,
+            season: season.value,
+            rainfall: Number(rainfall.value),
+            temperature: Number(temperature.value),
+            irrigation: irrigation.value,
+            farmSize: Number(farmSize.value)
+        };
+
+        const soilPayload = {
+            nitrogen: Number(soilData.nitrogen),
+            phosphorus: Number(soilData.phosphorus),
+            potassium: Number(soilData.potassium),
+            ph: soilData.ph?.trim() ? Number(soilData.ph) : null
+        };
+
+        try {
+            const res = await fetch("/api/get-recommendations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ soil: soilPayload, environment: envData })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                error.textContent = data.error || "Could not get crop recommendations.";
+                return;
+            }
+            showRecommendations(data);
+        } catch {
+            error.textContent = "Could not reach the recommendation service. Try again.";
+        }
+    });
+
+    function showRecommendations(list) {
+        const box = document.getElementById("cropList");
+        box.innerHTML = "";
+        document.getElementById("recommendationResults").style.display = "block";
+
+        if (list.length === 0) {
+            box.innerHTML = `<p>No crops matched the supplied values. Check the pH and climate values and try again.</p>`;
+        }
+
+        list.forEach(item => {
+            box.innerHTML += `
+                <div>
+                    <h3>${item.name}</h3>
+
+                    <p style="font-size:1.1rem; font-weight:700; color:#1e5c19;">
+                        Rule-based match score: ${item.suitability}%
+                    </p>
+
+                    <div class="suitability-container">
+                        <div class="suitability-bar-bg">
+                            <div class="suitability-bar-fill" style="width:${item.suitability}%"></div>
+                        </div>
+                        <p>${item.reason}</p>
+                    </div>
+                </div>
+            `;
+        });
+
+    }
+
+});
+</script>
+
+</body>
+</html>
