@@ -75,8 +75,10 @@ def crop_page():
 
 @app.route("/api/process-report", methods=["POST"])
 def process_report():
-    data = request.json
-    ocr_text = data.get("ocr_text", "")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("ocr_text"), str):
+        return jsonify(error="Send the scanned report text as a JSON string."), 400
+    ocr_text = data["ocr_text"]
     extracted = extract_soil_data(ocr_text)
     return jsonify(extracted)
 
@@ -92,6 +94,10 @@ def api_recommend():
         return jsonify(error="Soil and environment must be JSON objects."), 400
 
     values = {
+        "nitrogen": soil.get("nitrogen"),
+        "phosphorus": soil.get("phosphorus"),
+        "potassium": soil.get("potassium"),
+        "organicCarbon": soil.get("organicCarbon"),
         "ph": soil.get("ph"),
         "rainfall": env.get("rainfall"),
         "temperature": env.get("temperature"),
@@ -103,6 +109,11 @@ def api_recommend():
             return jsonify(error=f"Enter a valid number for {key}."), 400
     if values["ph"] is not None and not 0 <= values["ph"] <= 14:
         return jsonify(error="Soil pH must be between 0 and 14."), 400
+    for key in ("nitrogen", "phosphorus", "potassium"):
+        if values[key] is not None and values[key] < 0:
+            return jsonify(error=f"{key.capitalize()} cannot be negative."), 400
+    if values["organicCarbon"] is not None and not 0 <= values["organicCarbon"] <= 100:
+        return jsonify(error="Organic carbon must be between 0% and 100%."), 400
     if values["rainfall"] is not None and values["rainfall"] < 0:
         return jsonify(error="Annual rainfall cannot be negative."), 400
 

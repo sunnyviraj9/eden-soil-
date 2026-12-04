@@ -20,6 +20,7 @@ body {
     justify-content: center;
     align-items: flex-start;
     min-height: 100vh;
+    margin: 0;
     padding: 20px;
     box-sizing: border-box;
 }
@@ -27,12 +28,11 @@ body {
 body::before {
     content: '';
     position: fixed;
-    top: 50%;
-    left: 50%;
-    width: 800px;
-    height: 800px;
+    inset: 0;
+    margin: auto;
+    width: min(800px, 100vw);
+    height: min(800px, 100vw);
     background: radial-gradient(circle, rgba(52, 168, 83, 0.15), transparent 70%);
-    transform: translate(-50%, -50%);
     filter: blur(100px);
     z-index: -1;
 }
@@ -48,6 +48,8 @@ body::before {
     border-radius: 20px;
     padding: 40px;
     max-width: 960px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     width: 100%;
     box-sizing: border-box;
     margin-top: 50px;
@@ -85,7 +87,8 @@ h2 { font-size: 1.8rem; }
     border: 1px solid #e1e4da;
 }
 
-#soilResults h3 {
+#soilResults label {
+    display: block;
     color: #487212;
     font-size: 1.3rem;
     margin-bottom: 8px;
@@ -95,6 +98,7 @@ h2 { font-size: 1.8rem; }
   Inputs & Form
 =========================== */
 select, input[type="number"] {
+    box-sizing: border-box;
     width: 100%;
     padding: 12px;
     border-radius: 10px;
@@ -153,8 +157,16 @@ form#cropForm button {
 =========================== */
 @media (max-width: 900px) {
     #soilResults, #cropList {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 24px 16px;
+    }
+
+    h1 { font-size: 1.8rem; }
 }
 </style>
 </head>
@@ -165,21 +177,21 @@ form#cropForm button {
 
     <h1>Crop Recommendation</h1>
 
-    <h2>Soil Analysis Results</h2>
+    <form id="cropForm">
+    <h2>Review soil values</h2>
+    <p>Correct scan errors. Leave a field blank if the report doesn’t give a value. Crop ranking uses soil pH and climate.</p>
 
     <div id="soilResults">
-        <div id="nitrogenAnalysis"><h3>Nitrogen</h3><p class="value"></p></div>
-        <div id="phosphorusAnalysis"><h3>Phosphorus</h3><p class="value"></p></div>
-        <div id="potassiumAnalysis"><h3>Potassium</h3><p class="value"></p></div>
-        <div id="organicCarbonAnalysis"><h3>Organic Carbon</h3><p class="value"></p></div>
-        <div id="phAnalysis"><h3>pH Level</h3><p class="value"></p></div>
+        <div><label for="nitrogen">Nitrogen (ppm)</label><input id="nitrogen" type="number" min="0" step="any"></div>
+        <div><label for="phosphorus">Phosphorus (ppm)</label><input id="phosphorus" type="number" min="0" step="any"></div>
+        <div><label for="potassium">Potassium (ppm)</label><input id="potassium" type="number" min="0" step="any"></div>
+        <div><label for="organicCarbon">Organic carbon (%)</label><input id="organicCarbon" type="number" min="0" max="100" step="any"></div>
+        <div><label for="ph">pH</label><input id="ph" type="number" min="0" max="14" step="any"></div>
     </div>
 
     <!-- =======================
         ENVIRONMENT FORM
     ======================== -->
-    <form id="cropForm">
-
         <h2>Environmental Conditions</h2>
 
         <div class="grid">
@@ -242,24 +254,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const urlParams = new URLSearchParams(window.location.search);
 
-    const soilData = {
-        nitrogen: urlParams.get("Nitrogen (ppm)"),
-        phosphorus: urlParams.get("Phosphorus (ppm)"),
-        potassium: urlParams.get("Potassium (ppm)"),
-        organicCarbon: urlParams.get("Organic Carbon (%)"),
-        ph: urlParams.get("pH Level")
+    const soilParameters = {
+        nitrogen: "Nitrogen (ppm)",
+        phosphorus: "Phosphorus (ppm)",
+        potassium: "Potassium (ppm)",
+        organicCarbon: "Organic Carbon (%)",
+        ph: "pH Level"
     };
 
-    function setField(id, val) {
-        document.getElementById(id).querySelector(".value").textContent =
-            !val?.trim() || val.trim().toLowerCase() === "not found" ? "Not found" : val;
+    for (const [id, parameter] of Object.entries(soilParameters)) {
+        const value = urlParams.get(parameter);
+        if (value?.trim() && Number.isFinite(Number(value))) {
+            document.getElementById(id).value = value;
+        }
     }
-
-    setField("nitrogenAnalysis", soilData.nitrogen);
-    setField("phosphorusAnalysis", soilData.phosphorus);
-    setField("potassiumAnalysis", soilData.potassium);
-    setField("organicCarbonAnalysis", soilData.organicCarbon);
-    setField("phAnalysis", soilData.ph);
 
     // FORM SUBMIT
     document.getElementById("cropForm").addEventListener("submit", async (e) => {
@@ -277,12 +285,11 @@ document.addEventListener("DOMContentLoaded", () => {
             farmSize: Number(farmSize.value)
         };
 
-        const soilPayload = {
-            nitrogen: Number(soilData.nitrogen),
-            phosphorus: Number(soilData.phosphorus),
-            potassium: Number(soilData.potassium),
-            ph: soilData.ph?.trim() ? Number(soilData.ph) : null
-        };
+        const soilPayload = {};
+        for (const id of Object.keys(soilParameters)) {
+            const field = document.getElementById(id);
+            soilPayload[id] = field.value === "" ? null : field.valueAsNumber;
+        }
 
         try {
             const res = await fetch("/api/get-recommendations", {

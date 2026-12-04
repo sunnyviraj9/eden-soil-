@@ -85,6 +85,7 @@ h2 {
    FILE INPUT
 =========================================== */
 input[type="file"] {
+    box-sizing: border-box;
     width: 100%;
     padding: 12px;
     font-size: 16px;
@@ -143,7 +144,7 @@ button:disabled {
     margin-bottom: 20px;
 }
 
-button:focus-visible {
+:is(input, button):focus-visible {
     outline: 2px solid #4a90e2 !important;
     outline: -webkit-focus-ring-color auto 5px !important;
 }
@@ -156,15 +157,17 @@ a { text-decoration: none; }
     <div class="container">
         <h1>Upload Soil Report for OCR</h1>
 
+        <label for="fileInput">Soil report (JPG or PNG)</label>
         <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+        <button id="sampleButton" type="button" data-url="{{ url_for('static', filename='sample-soil-report.png') }}">Scan sample report</button>
 
-        <div id="status" style="text-align:center; margin-bottom:15px;"></div>
+        <div id="status" role="status" style="text-align:center; margin-bottom:15px;"></div>
 
         <div id="ocrDisplaySection" style="display:none;">
             <h2>Raw Scanned Text:</h2>
             <pre id="ocrTextDisplay"></pre>
 
-            <button id="analyzeButton">Analyze Soil & Get Recommendations</button>
+            <button id="analyzeButton" type="button">Review soil values</button>
         </div>
     </div>
 
@@ -177,6 +180,7 @@ const statusDiv = document.getElementById('status');
 const ocrDisplaySection = document.getElementById('ocrDisplaySection');
 const ocrTextDisplay = document.getElementById('ocrTextDisplay');
 const analyzeButton = document.getElementById('analyzeButton');
+const sampleButton = document.getElementById('sampleButton');
 
 let rawOcrText = "";
 
@@ -184,21 +188,51 @@ let rawOcrText = "";
 fileInput.addEventListener('change', async (event) => {
     const file = event.target.files[0];
     if (!file) return;
+    await scanReport(() => {
+        if (!/\.(?:jpe?g|png)$/i.test(file.name) ||
+            (file.type && !['image/jpeg', 'image/png'].includes(file.type))) {
+            throw new Error("Choose a JPG or PNG soil report.");
+        }
+        return file;
+    });
+});
 
+sampleButton.addEventListener('click', () => {
+    fileInput.value = "";
+    return scanReport(async () => {
+        const response = await fetch(sampleButton.dataset.url);
+        if (!response.ok) throw new Error("Could not load the sample report. Try again.");
+        return response.blob();
+    });
+});
+
+function setUploadDisabled(disabled) {
+    fileInput.disabled = disabled;
+    sampleButton.disabled = disabled;
+}
+
+async function scanReport(getImage) {
+    rawOcrText = "";
     ocrDisplaySection.style.display = 'none';
     analyzeButton.disabled = true;
-    fileInput.disabled = true;
+    setUploadDisabled(true);
 
-    statusDiv.textContent = "🔄 Scanning...";
+    statusDiv.textContent = "Preparing image...";
 
     try {
-        const result = await Tesseract.recognize(file, 'eng', {
+        const image = await getImage();
+        if (!window.Tesseract) throw new Error("Could not load OCR. Check your internet connection and reload.");
+        const result = await Tesseract.recognize(image, 'eng', {
             logger: msg => {
                 statusDiv.textContent = `🔄 ${msg.status}: ${Math.round(msg.progress * 100)}%`;
             }
+        }).catch(error => {
+            console.error(error);
+            throw new Error("Could not scan this image. Try a clear JPG or PNG with readable text.");
         });
 
-        rawOcrText = result.data.text;
+        rawOcrText = result.data.text.trim();
+        if (!rawOcrText) throw new Error("No text was detected. Try a clearer photo of the report.");
 
         ocrTextDisplay.textContent = rawOcrText;
         ocrDisplaySection.style.display = "block";
@@ -208,18 +242,18 @@ fileInput.addEventListener('change', async (event) => {
 
     } catch (error) {
         console.error(error);
-        statusDiv.textContent = "❌ Error during OCR. Try again or choose another image.";
+        statusDiv.textContent = error.message;
         fileInput.value = "";
     } finally {
-        fileInput.disabled = false;
+        setUploadDisabled(false);
     }
-});
+}
 
 /* ========== SEND OCR TEXT TO BACKEND ========== */
 analyzeButton.addEventListener('click', async () => {
 
     analyzeButton.disabled = true;
-    fileInput.disabled = true;
+    setUploadDisabled(true);
     analyzeButton.textContent = "Analyzing...";
 
     try {
@@ -244,8 +278,8 @@ analyzeButton.addEventListener('click', async () => {
     }
 
     analyzeButton.disabled = false;
-    fileInput.disabled = false;
-    analyzeButton.textContent = "Analyze Soil & Get Recommendations";
+    setUploadDisabled(false);
+    analyzeButton.textContent = "Review soil values";
 });
 </script>
 
