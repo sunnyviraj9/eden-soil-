@@ -69,6 +69,11 @@ def home():
     return render_template("soilreportinput.html")
 
 
+@app.route("/home.html")
+def landing_page():
+    return render_template("home.html")
+
+
 @app.route("/croprecomondation.html")
 def crop_page():
     return render_template("croprecomondation.html")

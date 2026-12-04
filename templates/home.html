@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CropPredict Dashboard</title>
+    <title>Eden Soil Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -184,6 +184,10 @@ footer {
     position: relative;
     animation: slideIn 0.3s;
 }
+:is(a, button):focus-visible {
+    outline: 2px solid #166534;
+    outline-offset: 2px;
+}
 .close-btn {
     color: #aaa;
     position: absolute;
@@ -245,24 +249,22 @@ footer {
     <nav id="navbar" class="p-4 fixed top-0 w-full z-50">
         <div class="container mx-auto flex justify-between items-center">
             <div class="flex items-center">
-                <img src="logo.png" alt="CropPredict Logo" class="logo">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Eden Soil Logo" class="logo">
             </div>
             <div id="desktop-menu" class="hidden md:flex items-center space-x-2 ">
                 <a href="#home" class="px-5 py-3 text-lg font-medium rounded-md hover:text-green-600 transition interactive-element">Home</a>
                 <a href="#how-it-works" class="px-3 py-2 font-medium rounded-md hover:text-green-600 transition interactive-element">How It Works</a>
                 <a href="#research" class="px-3 py-2 font-medium rounded-md hover:text-green-600 transition interactive-element">Research</a>
-                <a href="#testimonials" class="px-3 py-2 font-medium rounded-md hover:text-green-600 transition interactive-element">Testimonials</a>
                 <a href="#contact" class="px-3 py-2 font-medium rounded-md hover:text-green-600 transition interactive-element">Contact</a>
             </div>
             <div class="md:hidden">
-                <button id="menu-btn" class="focus:outline-none p-2"><i class="fas fa-bars text-2xl"></i></button>
+                <button id="menu-btn" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Toggle navigation" class="p-2"><i class="fas fa-bars text-2xl"></i></button>
             </div>
         </div>
         <div id="mobile-menu" class="hidden md:hidden mt-4 p-2">
             <a href="#home" class="block py-2 px-4 text-sm hover:bg-green-100 rounded">Home</a>
             <a href="#how-it-works" class="block py-2 px-4 text-sm hover:bg-green-100 rounded">How It Works</a>
             <a href="#research" class="block py-2 px-4 text-sm hover:bg-green-100 rounded">Research</a>
-            <a href="#testimonials" class="block py-2 px-4 text-sm hover:bg-green-100 rounded">Testimonials</a>
             <a href="#contact" class="block py-2 px-4 text-sm hover:bg-green-100 rounded">Contact</a>
         </div>
     </nav>
@@ -271,7 +273,7 @@ footer {
             <h2 id="fancy-headline" class="text-5xl md:text-6xl font-extrabold text-green-800 mb-4">Welcome to Eden soil</h2>
             <p class="text-lg md:text-xl text-green-700 mb-8 max-w-2xl mx-auto">Analyze. Nourish. Flourish.</p>
             <div>
-                <a href="soilreportinput.html" class="cta-btn px-8 py-4 rounded-lg text-lg interactive-element inline-block">Get Started</a>
+                <a href="{{ url_for('home') }}" class="cta-btn px-8 py-4 rounded-lg text-lg interactive-element inline-block">Get Started</a>
             </div>
         </div>
     </div>
@@ -280,82 +282,60 @@ footer {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 text-center">
             <div class="p-8 rounded-2xl glass-card fade-in">
                 <div class="bg-green-600 text-white rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 shadow-lg"><i class="fas fa-keyboard fa-2x"></i></div>
-                <h3 class="text-2xl font-bold text-gray-800 mb-3">1. Enter Your Data</h3>
-                <p class="text-gray-600">Provide details about your farm's location, soil conditions, and local climate.</p>
+                <h3 class="text-2xl font-bold text-gray-800 mb-3">1. Scan and review your soil report</h3>
+                <p class="text-gray-600">Upload a JPG or PNG, then check and correct the extracted values.</p>
             </div>
             <div class="p-8 rounded-2xl glass-card fade-in" style="transition-delay: 200ms;">
                 <div class="bg-green-600 text-white rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 shadow-lg"><i class="fas fa-cogs fa-2x"></i></div>
-                <h3 class="text-2xl font-bold text-gray-800 mb-3">2. AI-Powered Analysis</h3>
-                <p class="text-gray-600">Our advanced algorithms analyze your data against historical trends.</p>
+                <h3 class="text-2xl font-bold text-gray-800 mb-3">2. Enter your farm climate</h3>
+                <p class="text-gray-600">Enter long-term climate averages or look them up by farm location.</p>
             </div>
             <div class="p-8 rounded-2xl glass-card fade-in md:col-span-2 lg:col-span-1" style="transition-delay: 400ms;">
                 <div class="bg-green-600 text-white rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 shadow-lg"><i class="fas fa-chart-line fa-2x"></i></div>
-                <h3 class="text-2xl font-bold text-gray-800 mb-3">3. Receive Predictions</h3>
-                <p class="text-gray-600">Get actionable insights on crop suitability, yield forecasts, and pricing.</p>
+                <h3 class="text-2xl font-bold text-gray-800 mb-3">3. Review crop matches</h3>
+                <p class="text-gray-600">See up to three crops and the published suitability ranges that matched.</p>
             </div>
         </div>
+    </section>
     <div id="research" class="container mx-auto py-24 px-4">
-        <h2 class="section-title text-center mb-16 fade-in">Scientific Research</h2>
+        <h2 class="section-title text-center mb-16 fade-in">Data and recommendations</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
             <div class="rounded-2xl glass-card overflow-hidden fade-in">
-                <img src="Soil-Based.jpg" alt="Soil Technology" class="w-full h-48 object-cover">
+                <img src="{{ url_for('static', filename='Soil-Based.jpg') }}" alt="Soil Technology" class="w-full h-48 object-cover">
                 <div class="p-6">
-                    <h3 class="text-xl font-bold text-green-700 mb-2">Soil-Based Crop Prediction</h3>
-                    <p class="text-gray-600 mb-4">Our models predict crop suitability with 94% accuracy...[details]</p>
+                    <h3 class="text-xl font-bold text-green-700 mb-2">Soil-based crop recommendations</h3>
+                    <p class="text-gray-600 mb-4">Soil pH and climate are checked against published FAO EcoCrop ranges.</p>
                     <button class="read-more-btn font-medium text-green-600 hover:underline interactive-element" data-modal="modal-1">Read More</button>
                 </div>
             </div>
             <div class="rounded-2xl glass-card overflow-hidden fade-in" style="transition-delay: 200ms;">
-                <img src="sustainable.jpg" alt="Field Cultivation" class="w-full h-48 object-cover">
+                <img src="{{ url_for('static', filename='sustainable.jpg') }}" alt="Field Cultivation" class="w-full h-48 object-cover">
                 <div class="p-6">
-                    <h3 class="text-xl font-bold text-green-700 mb-2">Sustainable Farming</h3>
-                    <p class="text-gray-600 mb-4">Rotational grazing and diverse planting improve soil health...[details]</p>
+                    <h3 class="text-xl font-bold text-green-700 mb-2">Review soil values</h3>
+                    <p class="text-gray-600 mb-4">Correct scanned values before requesting crop recommendations.</p>
                     <button class="read-more-btn font-medium text-green-600 hover:underline interactive-element" data-modal="modal-2">Read More</button>
                 </div>
             </div>
             <div class="rounded-2xl glass-card overflow-hidden fade-in md:col-span-2 lg:col-span-1" style="transition-delay: 400ms;">
-                <img src="cropsmarket.jpg" alt="Market Produce" class="w-full h-48 object-cover">
+                <img src="{{ url_for('static', filename='cropsmarket.jpg') }}" alt="Market Produce" class="w-full h-48 object-cover">
                 <div class="p-6">
-                    <h3 class="text-xl font-bold text-green-700 mb-2">Market Price Forecasting</h3>
-                    <p class="text-gray-600 mb-4">Price predictions with an R² score of 0.96...[details]</p>
+                    <h3 class="text-xl font-bold text-green-700 mb-2">Farm climate data</h3>
+                    <p class="text-gray-600 mb-4">Look up annual climate averages with the farm location picker.</p>
                     <button class="read-more-btn font-medium text-green-600 hover:underline interactive-element" data-modal="modal-3">Read More</button>
                 </div>
             </div>
         </div>
     </div>
-    <section id="testimonials" class="py-24 px-4">
-        <div class="container mx-auto">
-            <h2 class="section-title text-center mb-16 fade-in">What Our Users Say</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <div class="p-8 rounded-2xl glass-card fade-in">
-                    <p class="text-gray-600 italic mb-5">"CropPredict revolutionized how I plan my seasons. The yield predictions are incredibly accurate!"</p>
-                    <p class="font-bold text-green-700">- Ramesh Kumar</p>
-                    <p class="text-sm text-gray-500">Farmer, Punjab</p>
-                </div>
-                <div class="p-8 rounded-2xl glass-card fade-in" style="transition-delay: 200ms;">
-                    <p class="text-gray-600 italic mb-5">"The market price forecasting helped me sell my produce at the perfect time. Highly recommended."</p>
-                    <p class="font-bold text-green-700">- Anjali Desai</p>
-                    <p class="text-sm text-gray-500">Agri-Business Owner, Maharashtra</p>
-                </div>
-                <div class="p-8 rounded-2xl glass-card fade-in md:col-span-2 lg:col-span-1" style="transition-delay: 400ms;">
-                    <p class="text-gray-600 italic mb-5">"Finally, a tool that brings modern data science to our fields. The soil analysis is a game-changer."</p>
-                    <p class="font-bold text-green-700">- Srinivas Reddy</p>
-                    <p class="text-sm text-gray-500">Farmer, Telangana</p>
-                </div>
-            </div>
-        </div>
-    </section>
     <footer class="text-white p-10 mt-8" id="contact">
         <div class="container mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
-            <div><h3 class="text-2xl font-bold mb-4">CropPredict</h3><p class="text-gray-300">Data-driven solutions for modern agriculture.</p></div>
+            <div><h3 class="text-2xl font-bold mb-4">Eden Soil</h3><p class="text-gray-300">Data-driven solutions for modern agriculture.</p></div>
             <div><h3 class="text-lg font-semibold mb-4">Contact Us</h3><ul class="space-y-2 text-gray-300"><li><a href="mailto:support@edensoil.in" class="hover:underline">Email: support@edensoil.in</a></li><li><a href="tel:+916300419322" class="hover:underline">Phone: +91-63004-19322</a></li></ul></div>
-            <div><h3 class="text-lg font-semibold mb-4">Follow Us</h3><div class="flex justify-center md:justify-start space-x-4"><a href="#" class="text-2xl hover:text-green-300 interactive-element"><i class="fab fa-facebook"></i></a><a href="#" class="text-2xl hover:text-green-300 interactive-element"><i class="fab fa-twitter"></i></a><a href="#" class="text-2xl hover:text-green-300 interactive-element"><i class="fab fa-linkedin"></i></a></div></div>
         </div>
-        <div class="container mx-auto text-center mt-10 border-t border-green-700 pt-6"><p>© 2025 CropPredict. All rights reserved.</p></div>
+        <div class="container mx-auto text-center mt-10 border-t border-green-700 pt-6"><p>© 2025 Eden Soil. All rights reserved.</p></div>
     </footer>
-    <div id="modal-1" class="modal"><div class="modal-content"><span class="close-btn">&times;</span><h3 class="text-2xl font-bold text-green-700 mb-3">Soil-Based Crop Prediction</h3><p class="text-gray-600">Our research utilizes Random Forest models to achieve 94% accuracy...[details]</p></div></div>
-    <div id="modal-2" class="modal"><div class="modal-content"><span class="close-btn">&times;</span><h3 class="text-2xl font-bold text-green-700 mb-3">Sustainable Farming Practices</h3><p class="text-gray-600">Sustainability is key...[details]</p></div></div>
-    <div id="modal-3" class="modal"><div class="modal-content"><span class="close-btn">&times;</span><h3 class="text-2xl font-bold text-green-700 mb-3">Market Price Forecasting</h3><p class="text-gray-600">Leveraging advanced time-series analysis...[details]</p></div></div>
+    <div id="modal-1" class="modal"><div class="modal-content"><button type="button" class="close-btn" aria-label="Close">&times;</button><h3 class="text-2xl font-bold text-green-700 mb-3">Soil-based crop recommendations</h3><p class="text-gray-600">Each result lists the rules that matched. Matches are ranked by their rule-based scores.</p></div></div>
+    <div id="modal-2" class="modal"><div class="modal-content"><button type="button" class="close-btn" aria-label="Close">&times;</button><h3 class="text-2xl font-bold text-green-700 mb-3">Review soil values</h3><p class="text-gray-600">Nitrogen, phosphorus, potassium, organic carbon and pH are editable. You can leave a field blank if the report omits it.</p></div></div>
+    <div id="modal-3" class="modal"><div class="modal-content"><button type="button" class="close-btn" aria-label="Close">&times;</button><h3 class="text-2xl font-bold text-green-700 mb-3">Farm climate data</h3><p class="text-gray-600">NASA POWER supplies long-term rainfall and temperature averages. You can also enter those values manually.</p></div></div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -366,7 +346,8 @@ footer {
             const menuBtn = document.getElementById('menu-btn');
             const mobileMenu = document.getElementById('mobile-menu');
             menuBtn.addEventListener('click', () => {
-                mobileMenu.classList.toggle('hidden');
+                const closed = mobileMenu.classList.toggle('hidden');
+                menuBtn.setAttribute('aria-expanded', String(!closed));
             });
             const headline = document.getElementById('fancy-headline');
             if (headline) {
@@ -425,30 +406,33 @@ footer {
                 });
             }, { threshold: 0.1 });
             document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
-            const form = document.getElementById('prediction-form');
-            if(form) {
-                form.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    document.getElementById('results').classList.remove('hidden');
-                    document.getElementById('result-text').textContent = `Based on your input, our model suggests that Rice is highly suitable for your conditions.`;
-                });
+            let activeModal;
+            let modalTrigger;
+
+            function closeModal() {
+                if (!activeModal) return;
+                activeModal.style.display = 'none';
+                activeModal = null;
+                modalTrigger.focus();
             }
-            const modals = document.querySelectorAll('.modal');
             document.querySelectorAll('.read-more-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const modal = document.getElementById(btn.dataset.modal);
-                    if(modal) modal.style.display = 'block';
+                    if (!modal) return;
+                    activeModal = modal;
+                    modalTrigger = btn;
+                    modal.style.display = 'block';
+                    modal.querySelector('.close-btn').focus();
                 });
             });
             document.querySelectorAll('.close-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    btn.closest('.modal').style.display = 'none';
-                });
+                btn.addEventListener('click', closeModal);
             });
             window.addEventListener('click', e => {
-                modals.forEach(modal => {
-                    if (e.target == modal) modal.style.display = 'none';
-                });
+                if (e.target === activeModal) closeModal();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') closeModal();
             });
         });
     </script>

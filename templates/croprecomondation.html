@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Crop Recommendation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">
+    <script defer src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script>
 
 <style>
 /* ===========================
@@ -134,6 +136,20 @@ form#cropForm button {
     margin: 16px 0;
 }
 
+#farmMapPicker {
+    margin-block: 16px;
+}
+
+#farmMap {
+    height: clamp(240px, 45vh, 380px);
+    background: #edf3e6;
+    border-radius: 10px;
+}
+
+#useMapCenter[hidden] {
+    display: none;
+}
+
 /* ===========================
   Crop Recommendations
 =========================== */
@@ -216,6 +232,14 @@ form#cropForm button {
                 <div><label for="latitude">Latitude (−90 to 90)</label><input class="coordinateInput" id="latitude" inputmode="decimal"></div>
                 <div><label for="longitude">Longitude (−180 to 180)</label><input class="coordinateInput" id="longitude" inputmode="decimal"></div>
             </div>
+            <details id="farmMapPicker">
+                <summary>Pick farm location on a map</summary>
+                <p id="mapInstructions">Tap the farm location, or move the map with the arrow keys and choose the map center.</p>
+                <div id="farmMap" role="region" aria-label="Farm location map" aria-describedby="mapInstructions" hidden></div>
+                <button type="button" id="useMapCenter" hidden>Use map center</button>
+                <p id="mapStatus" role="status"></p>
+            </details>
+            <p id="googleMapsLink" hidden><a id="googleMapsPin" target="_blank" rel="noopener noreferrer">View pin in Google Maps (opens in a new tab)</a></p>
             <button type="button" id="climateButton">Fill climate values</button>
             <p id="climateStatus" role="status"></p>
         </details>
@@ -266,22 +290,101 @@ document.addEventListener("DOMContentLoaded", () => {
     const climateButton = document.getElementById("climateButton");
     const climateSource = document.getElementById("climateSource");
     const climateStatus = document.getElementById("climateStatus");
+    const coordinateFields = [[latitude, 90], [longitude, 180]];
+    const mapPicker = document.getElementById("farmMapPicker");
+    const mapElement = document.getElementById("farmMap");
+    const mapCenterButton = document.getElementById("useMapCenter");
+    const mapStatus = document.getElementById("mapStatus");
+    const googleMapsPin = document.getElementById("googleMapsPin");
+    let map;
+    let marker;
     let climateRevision = 0;
+
+    function readCoordinate(field, limit) {
+        const raw = field.value.trim();
+        const value = Number(raw);
+        return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) && Math.abs(value) <= limit ? value : null;
+    }
+
+    function updatePin() {
+        const point = coordinateFields.map(([field, limit]) => readCoordinate(field, limit));
+        const valid = point.every(value => value !== null);
+        googleMapsPin.parentElement.hidden = !valid;
+        if (valid) {
+            const query = new URLSearchParams({api: "1", query: point.join(",")});
+            googleMapsPin.href = `https://www.google.com/maps/search/?${query}`;
+            if (marker) marker.setLatLng(point).addTo(map);
+        } else {
+            googleMapsPin.removeAttribute("href");
+            marker?.remove();
+        }
+        return valid ? point : null;
+    }
 
     for (const input of [rainfall, temperature, latitude, longitude]) {
         input.addEventListener("input", () => {
             climateRevision++;
-            if (input === rainfall || input === temperature) climateSource.textContent = "";
+            if (input === rainfall || input === temperature) {
+                climateSource.textContent = "";
+            } else {
+                updatePin();
+                mapStatus.textContent = "";
+            }
             climateStatus.textContent = "";
         });
     }
+    for (const [field] of coordinateFields) {
+        field.addEventListener("change", () => {
+            const point = updatePin();
+            if (point && mapPicker.open && map && !map.getBounds().contains(point)) {
+                map.panTo(point);
+            }
+        });
+    }
+
+    function selectMapPoint(position) {
+        const point = position.wrap();
+        latitude.value = point.lat.toFixed(5);
+        longitude.value = point.lng.toFixed(5);
+        latitude.dispatchEvent(new Event("input"));
+        mapStatus.textContent = `Farm pin set at ${latitude.value}, ${longitude.value}.`;
+    }
+
+    mapPicker.addEventListener("toggle", () => {
+        if (!mapPicker.open) return;
+        if (map) {
+            map.invalidateSize({pan: false});
+            return;
+        }
+        if (!window.L) {
+            mapStatus.textContent = "The map couldn’t load. Enter your farm coordinates manually.";
+            return;
+        }
+        mapElement.hidden = false;
+        mapCenterButton.hidden = false;
+        const point = updatePin();
+        map = L.map(mapElement, {scrollWheelZoom: false})
+            .setView(point ?? [17.39, 78.49], point ? 12 : 5);
+        marker = L.marker(map.getCenter(), {alt: "Selected farm location"});
+        updatePin();
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        })
+            .on("tileerror", () => {
+                mapStatus.textContent = "Some map tiles couldn’t load. You can enter coordinates manually.";
+            })
+            .addTo(map);
+        map.on("click", event => selectMapPoint(event.latlng));
+        mapCenterButton.addEventListener("click", () => selectMapPoint(map.getCenter()));
+    });
+    updatePin();
 
     climateButton.addEventListener("click", async () => {
         const coordinates = {};
-        for (const [field, limit] of [[latitude, 90], [longitude, 180]]) {
-            const raw = field.value.trim();
-            const value = Number(raw);
-            if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || Math.abs(value) > limit) {
+        for (const [field, limit] of coordinateFields) {
+            const value = readCoordinate(field, limit);
+            if (value === null) {
                 climateStatus.textContent = `Enter ${field.id} between −${limit} and ${limit} in decimal degrees.`;
                 field.focus();
                 return;

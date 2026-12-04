@@ -28,3 +28,7 @@ The score checks the report's pH, annual rainfall in millimeters, and mean air t
 4. To see the empty state, use pH **0**, rainfall **0 mm**, and temperature **−50 °C** as test values and submit again.
 
 Under **Farm climate**, enter your long-term averages manually or open **Look up farm climate** and enter coordinates in decimal degrees. Try latitude `17.39` and longitude `78.49` for the demo. The free, keyless [NASA POWER Climatology API](https://power.larc.nasa.gov/docs/services/api/temporal/climatology/) provides the annual mean temperature and mean daily precipitation for its published reference period. Eden Soil converts the precipitation rate to an approximate annual total and displays the period beside the filled fields. If the lookup is unavailable, enter climate values manually.
+
+To select coordinates visually, open **Pick farm location on a map** and tap the location. With a keyboard, focus the map, pan it with the arrow keys, then choose **Use map center**. The pin fills latitude and longitude. Choose **Fill climate values** to use those coordinates, or **View pin in Google Maps** to open the same point in a new tab. The in-app map uses Leaflet and OpenStreetMap tiles. Both the map and climate lookup work without API keys or billing setup and require an internet connection.
+
+The project landing page is available at http://127.0.0.1:5000/home.html. **Get Started** opens the report scanner.
