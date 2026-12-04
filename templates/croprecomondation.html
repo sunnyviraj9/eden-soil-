@@ -97,7 +97,7 @@ h2 { font-size: 1.8rem; }
 /* ===========================
   Inputs & Form
 =========================== */
-select, input[type="number"] {
+input[type="number"], .coordinateInput {
     box-sizing: border-box;
     width: 100%;
     padding: 12px;
@@ -118,6 +118,20 @@ form#cropForm button {
     max-width: 300px;
     margin: 24px auto 0;
     display: block;
+}
+
+.climateFields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: 12px;
+}
+
+.climateFields label {
+    display: block;
+}
+
+#climateLookup {
+    margin: 16px 0;
 }
 
 /* ===========================
@@ -192,45 +206,24 @@ form#cropForm button {
     <!-- =======================
         ENVIRONMENT FORM
     ======================== -->
-        <h2>Environmental Conditions</h2>
-
-        <div class="grid">
-            <div>
-                <label>Region</label>
-                <select id="region" required>
-                    <option value="">Select region</option>
-                    <option value="tropical">Tropical</option>
-                    <option value="subtropical">Subtropical</option>
-                    <option value="temperate">Temperate</option>
-                    <option value="arid">Arid / Desert</option>
-                </select>
-            </div>
-
-            <div>
-                <label>Season</label>
-                <select id="season" required>
-                    <option value="">Select season</option>
-                    <option value="summer">Summer</option>
-                    <option value="winter">Winter</option>
-                    <option value="monsoon">Monsoon</option>
-                </select>
-            </div>
-
-            <div><label for="rainfall">Annual rainfall (mm)</label><input type="number" id="rainfall" min="0" step="any" required></div>
-            <div><label for="temperature">Mean temperature (°C)</label><input type="number" id="temperature" step="any" required></div>
-
-            <div>
-                <label>Irrigation Availability</label>
-                <select id="irrigation" required>
-                    <option value="">Select</option>
-                    <option value="good">Good</option>
-                    <option value="moderate">Moderate</option>
-                    <option value="poor">Poor</option>
-                </select>
-            </div>
-
-            <div><label>Farm Size (acres)</label><input type="number" id="farmSize" required></div>
+        <h2>Farm climate</h2>
+        <p>Enter long-term averages manually or look them up using your farm coordinates.</p>
+        <div class="climateFields">
+            <div><label for="rainfall">Average annual rainfall (mm)</label><input type="number" id="rainfall" min="0" step="any" required></div>
+            <div><label for="temperature">Average annual air temperature (°C)</label><input type="number" id="temperature" step="any" required></div>
         </div>
+        <p id="climateSource" role="status"></p>
+
+        <details id="climateLookup">
+            <summary>Look up farm climate</summary>
+            <p>Enter coordinates in decimal degrees, for example 17.39 latitude and 78.49 longitude.</p>
+            <div class="climateFields">
+                <div><label for="latitude">Latitude (−90 to 90)</label><input class="coordinateInput" id="latitude" inputmode="decimal"></div>
+                <div><label for="longitude">Longitude (−180 to 180)</label><input class="coordinateInput" id="longitude" inputmode="decimal"></div>
+            </div>
+            <button type="button" id="climateButton">Fill climate values</button>
+            <p id="climateStatus" role="status"></p>
+        </details>
 
         <button type="submit">Get Crop Recommendations</button>
 
@@ -269,7 +262,64 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // FORM SUBMIT
+    const rainfall = document.getElementById("rainfall");
+    const temperature = document.getElementById("temperature");
+    const latitude = document.getElementById("latitude");
+    const longitude = document.getElementById("longitude");
+    const climateButton = document.getElementById("climateButton");
+    const climateSource = document.getElementById("climateSource");
+    const climateStatus = document.getElementById("climateStatus");
+    let climateRevision = 0;
+
+    for (const input of [rainfall, temperature, latitude, longitude]) {
+        input.addEventListener("input", () => {
+            climateRevision++;
+            if (input === rainfall || input === temperature) climateSource.textContent = "";
+            climateStatus.textContent = "";
+        });
+    }
+
+    climateButton.addEventListener("click", async () => {
+        const coordinates = {};
+        for (const [field, limit] of [[latitude, 90], [longitude, 180]]) {
+            const raw = field.value.trim();
+            const value = Number(raw);
+            if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || Math.abs(value) > limit) {
+                climateStatus.textContent = `Enter ${field.id} between −${limit} and ${limit} in decimal degrees.`;
+                field.focus();
+                return;
+            }
+            coordinates[field.id] = value;
+        }
+
+        const revision = climateRevision;
+        climateButton.disabled = true;
+        climateStatus.textContent = "Looking up long-term climate averages…";
+        try {
+            const response = await fetch("/api/farm-climate", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(coordinates)
+            });
+            const data = await response.json();
+            if (revision !== climateRevision) return;
+            if (!response.ok) {
+                climateStatus.textContent = data.error || "Climate lookup failed. Enter the values manually.";
+                return;
+            }
+            rainfall.value = data.rainfall;
+            temperature.value = data.temperature;
+            climateSource.textContent = `${data.source} climate averages for ${data.period} at ${coordinates.latitude}, ${coordinates.longitude}.`;
+            climateStatus.textContent = "Climate values filled.";
+        } catch {
+            if (revision === climateRevision) {
+                climateStatus.textContent = "Could not reach the climate service. Enter the values manually.";
+            }
+        } finally {
+            climateButton.disabled = false;
+        }
+    });
+
     document.getElementById("cropForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const error = document.getElementById("recommendationError");
@@ -277,12 +327,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("recommendationResults").style.display = "none";
 
         const envData = {
-            region: region.value,
-            season: season.value,
-            rainfall: Number(rainfall.value),
-            temperature: Number(temperature.value),
-            irrigation: irrigation.value,
-            farmSize: Number(farmSize.value)
+            rainfall: rainfall.valueAsNumber,
+            temperature: temperature.valueAsNumber
         };
 
         const soilPayload = {};

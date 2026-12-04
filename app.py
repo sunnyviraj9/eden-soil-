@@ -4,6 +4,7 @@ import re
 from flask import Flask, request, jsonify, render_template
 from pyarrow import ArrowException
 
+from climate import get_farm_climate
 from ecocrop import get_crop_recommendations
 
 app = Flask(__name__)
@@ -81,6 +82,25 @@ def process_report():
     ocr_text = data["ocr_text"]
     extracted = extract_soil_data(ocr_text)
     return jsonify(extracted)
+
+
+@app.route("/api/farm-climate", methods=["POST"])
+def farm_climate():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Send latitude and longitude as JSON numbers."), 400
+    latitude = data.get("latitude")
+    longitude = data.get("longitude")
+    if type(latitude) not in (int, float) or not -90 <= latitude <= 90:
+        return jsonify(error="Enter a latitude between −90 and 90."), 400
+    if type(longitude) not in (int, float) or not -180 <= longitude <= 180:
+        return jsonify(error="Enter a longitude between −180 and 180."), 400
+
+    try:
+        return jsonify(get_farm_climate(latitude, longitude))
+    except (OSError, KeyError, TypeError, ValueError, OverflowError):
+        app.logger.exception("Could not load NASA POWER climate data")
+        return jsonify(error="Climate data is unavailable for this lookup. Try again or enter the values manually."), 503
 
 
 @app.route("/api/get-recommendations", methods=["POST"])
