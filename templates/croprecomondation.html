@@ -139,11 +139,16 @@ form#cropForm button {
 =========================== */
 #cropList {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+    gap: 20px 34px;
+    padding-inline-start: 24px;
 }
 
-#cropList > div {
+#cropList:empty {
+    display: none;
+}
+
+#cropList > li {
     background: rgba(255,255,255,0.5);
     padding: 20px;
     border-radius: 16px;
@@ -151,19 +156,9 @@ form#cropForm button {
     box-shadow: 0 8px 20px rgba(0,0,0,0.1);
 }
 
-.suitability-container {
-    margin-top: 10px;
-}
-
-.suitability-bar-bg {
-    background-color: #dbe6b0;
-    border-radius: 16px;
-    height: 10px;
-    overflow: hidden;
-}
-.suitability-bar-fill {
-    height: 10px;
-    background: #639339;
+.matchScore {
+    color: #1e5c19;
+    font-weight: 700;
 }
 
 /* ===========================
@@ -225,7 +220,9 @@ form#cropForm button {
             <p id="climateStatus" role="status"></p>
         </details>
 
-        <button type="submit">Get Crop Recommendations</button>
+        <button type="submit" id="recommendButton">Get Crop Recommendations</button>
+        <p id="recommendationStatus" role="status"></p>
+        <p id="recommendationError" role="alert"></p>
 
     </form>
 
@@ -235,9 +232,9 @@ form#cropForm button {
     <div id="recommendationResults" style="display:none;">
         <h2>Recommended Crops</h2>
         <p>Source data from the <a href="https://cgiar-climate-data-hub.github.io/catalog/ecocrop/">FAO EcoCrop database</a>, Food and Agriculture Organization of the United Nations.</p>
-        <div id="cropList"></div>
+        <ol id="cropList"></ol>
+        <p id="noCropMatches" hidden>No crops matched the supplied values. Check the report’s pH and make sure you entered annual rainfall in millimeters and annual mean temperature in degrees Celsius.</p>
     </div>
-    <p id="recommendationError" role="alert"></p>
 
 </div>
 
@@ -320,11 +317,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    const recommendButton = document.getElementById("recommendButton");
+    const recommendationStatus = document.getElementById("recommendationStatus");
+    const recommendationError = document.getElementById("recommendationError");
+    const recommendationResults = document.getElementById("recommendationResults");
+
     document.getElementById("cropForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const error = document.getElementById("recommendationError");
-        error.textContent = "";
-        document.getElementById("recommendationResults").style.display = "none";
+        if (recommendButton.disabled) return;
+        recommendButton.disabled = true;
+        recommendationStatus.textContent = "Checking crop matches…";
+        recommendationError.textContent = "";
+        recommendationResults.style.display = "none";
 
         const envData = {
             rainfall: rainfall.valueAsNumber,
@@ -345,43 +349,38 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             const data = await res.json();
             if (!res.ok) {
-                error.textContent = data.error || "Could not get crop recommendations.";
+                recommendationError.textContent = data.error || "Could not get crop recommendations.";
                 return;
             }
             showRecommendations(data);
         } catch {
-            error.textContent = "Could not reach the recommendation service. Try again.";
+            recommendationError.textContent = "Could not reach the recommendation service. Try again.";
+        } finally {
+            recommendButton.disabled = false;
+            if (recommendationResults.style.display === "none") recommendationStatus.textContent = "";
         }
     });
 
     function showRecommendations(list) {
         const box = document.getElementById("cropList");
-        box.innerHTML = "";
-        document.getElementById("recommendationResults").style.display = "block";
-
-        if (list.length === 0) {
-            box.innerHTML = `<p>No crops matched the supplied values. Check the pH and climate values and try again.</p>`;
+        box.replaceChildren();
+        for (const item of list) {
+            const crop = document.createElement("li");
+            const name = document.createElement("h3");
+            name.textContent = item.name;
+            const score = document.createElement("p");
+            score.className = "matchScore";
+            score.textContent = `Rule-based match score: ${item.suitability}%`;
+            const reason = document.createElement("p");
+            reason.textContent = item.reason;
+            crop.append(name, score, reason);
+            box.append(crop);
         }
-
-        list.forEach(item => {
-            box.innerHTML += `
-                <div>
-                    <h3>${item.name}</h3>
-
-                    <p style="font-size:1.1rem; font-weight:700; color:#1e5c19;">
-                        Rule-based match score: ${item.suitability}%
-                    </p>
-
-                    <div class="suitability-container">
-                        <div class="suitability-bar-bg">
-                            <div class="suitability-bar-fill" style="width:${item.suitability}%"></div>
-                        </div>
-                        <p>${item.reason}</p>
-                    </div>
-                </div>
-            `;
-        });
-
+        document.getElementById("noCropMatches").hidden = list.length > 0;
+        recommendationResults.style.display = "block";
+        recommendationStatus.textContent = list.length
+            ? `Crop recommendations ready (${list.length}).`
+            : "No crop matches found.";
     }
 
 });

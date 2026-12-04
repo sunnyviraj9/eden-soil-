@@ -2,6 +2,7 @@
 
 import math
 from functools import lru_cache
+from http.client import IncompleteRead
 from io import BytesIO
 from time import monotonic
 from urllib.request import urlopen
@@ -41,8 +42,15 @@ def load_crop_ranges(cache_hour):
     columns = ["scientificname"]
     for _, _, lower, upper, _, _ in CRITERIA:
         columns.extend((lower, upper))
-    with urlopen(DATA_URL, timeout=8) as response:
-        table = read_table(BytesIO(response.read()), columns=columns)
+    for attempt in range(2):
+        try:
+            with urlopen(DATA_URL, timeout=10) as response:
+                content = response.read()
+            break
+        except (TimeoutError, IncompleteRead) as error:
+            if attempt == 1:
+                raise OSError("Could not finish downloading EcoCrop") from error
+    table = read_table(BytesIO(content), columns=columns)
 
     rows = [row for row in table.to_pylist() if row["scientificname"] in CROPS]
     if not rows:
