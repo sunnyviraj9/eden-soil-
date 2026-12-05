@@ -205,6 +205,8 @@ form#cropForm button {
     <form id="cropForm">
     <h2>Review soil values</h2>
     <p>Correct scan errors. Leave a field blank if the report doesn’t give a value. Crop ranking uses soil pH and climate.</p>
+    <p id="soilScanStatus" role="status"></p>
+    <p><a href="{{ url_for('home') }}">Scan another soil report</a></p>
 
     <div id="soilResults">
         <div><label for="nitrogen">Nitrogen (ppm)</label><input id="nitrogen" type="number" min="0" step="any"></div>
@@ -276,10 +278,21 @@ document.addEventListener("DOMContentLoaded", () => {
         ph: "pH Level"
     };
 
+    let scannedFields = 0;
     for (const [id, parameter] of Object.entries(soilParameters)) {
         const value = urlParams.get(parameter);
         if (value?.trim() && Number.isFinite(Number(value))) {
-            document.getElementById(id).value = value;
+            const field = document.getElementById(id);
+            field.value = value;
+            if (field.value !== "" && field.validity.valid) scannedFields++;
+        }
+    }
+    if (Object.values(soilParameters).some(parameter => urlParams.has(parameter))) {
+        const scanStatus = document.getElementById("soilScanStatus");
+        if (scannedFields === 0) {
+            scanStatus.textContent = "No soil values could be filled from this scan. Enter the values from your report or try a clearer image.";
+        } else if (scannedFields < Object.keys(soilParameters).length) {
+            scanStatus.textContent = `${scannedFields} soil values filled from the scan. Check them and enter any missing values from your report.`;
         }
     }
 

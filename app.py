@@ -12,9 +12,9 @@ app = Flask(__name__)
 
 def extract_soil_data(ocr_text):
     fields = {
-        "pH Level": r"pH(?:\s+(?:level|acidity))?",
+        "pH Level": r"(?:soil[ \t]+)?p[ \t]*H(?:[ \t]+(?:level|acidity))?",
         "Nitrogen (ppm)": r"nitrogen",
-        "Phosphorus (ppm)": r"phosphorus",
+        "Phosphorus (ppm)": r"phosphor(?:u)?s",
         "Potassium (ppm)": r"potassium",
         "Calcium (ppm)": r"calcium",
         "Magnesium (ppm)": r"magnesium",
@@ -25,7 +25,7 @@ def extract_soil_data(ocr_text):
         "Copper (ppm)": r"copper",
         "Sodium (ppm)": r"sodium",
         "Sulphur (ppm)": r"sul(?:ph|f)ur",
-        "Organic Carbon (%)": r"organic\s+carbon",
+        "Organic Carbon (%)": r"organic[ \t]+carbon",
     }
     number = r"(?:\d+(?:\.\d+)?|\.\d+)"
     extracted = dict.fromkeys(fields, "Not found")
@@ -44,20 +44,44 @@ def extract_soil_data(ocr_text):
                 if len(values) == len(table_fields) and all(
                     re.fullmatch(number, value) for value in values
                 ):
-                    extracted.update(zip(table_fields, values))
+                    if float(values[0]) <= 14:
+                        extracted.update(zip(table_fields, values))
                 break
             break
 
-    # Labeled results can appear individually, including on partial reports.
+    # Support labeled rows, including report tables with row numbers and units.
+    unit = r"ppm|mg[ \t]*/[ \t]*kg|kg[ \t]*/[ \t]*ha|lbs?[ \t]*/[ \t]*acre|%"
+    symbols = {"Nitrogen (ppm)": "N", "Phosphorus (ppm)": "P", "Potassium (ppm)": "K"}
     for key, label in fields.items():
-        match = re.search(
-            rf"^\s*[|\[]?\s*{label}\b[ \t]*(?:\([ \t]*(?:ppm|%)[ \t]*\))?"
-            rf"[ \t]*[:=|]?[ \t]*({number})(?![\d.]|,\d)",
-            ocr_text,
-            re.IGNORECASE | re.MULTILINE,
+        qualifiers = ""
+        if key in symbols:
+            label = rf"(?:available[ \t]+)?{label}"
+            qualifiers = rf"(?:\([ \t]*{symbols[key]}[ \t]*\)[ \t]*)?"
+        row = re.compile(
+            rf"^[ \t|\[]*(?:\d{{1,2}}[.)]?[ \t|]+)?{label}\b[ \t]*{qualifiers}"
+            rf"(?:\(?[ \t]*(?P<before>{unit})[ \t]*\)?)?[ \t]*[:=|]?[ \t]*"
+            rf"(?P<value>{number})(?![\d]|[.,]\d|[ \t]*[-–][ \t]*\d)"
+            rf"[ \t|]*(?P<after>{unit})?",
+            re.IGNORECASE,
         )
-        if match:
-            extracted[key] = match[1]
+        if key.endswith("(ppm)"):
+            allowed_units = {"ppm", "mg/kg"}
+        elif key.endswith("(%)"):
+            allowed_units = {"%"}
+        else:
+            allowed_units = set()
+        limit = {"pH Level": 14, "Organic Carbon (%)": 100}.get(key)
+        for line in lines:
+            match = row.match(line)
+            if not match:
+                continue
+            units = {
+                re.sub(r"\s+", "", value).lower()
+                for value in (match["before"], match["after"]) if value
+            }
+            if units <= allowed_units and (limit is None or float(match["value"]) <= limit):
+                extracted[key] = match["value"]
+                break
     return extracted
 
 
